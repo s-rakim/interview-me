@@ -1,8 +1,16 @@
 # InterviewMe setup for Windows.
-#   powershell -ExecutionPolicy Bypass -File .\setup.ps1
+#
+#   powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Install
+#
 # Installs dependencies, downloads Electron, optionally imports your API keys
-# from an existing OpenCluely install, runs the self-test and starts the app.
+# from an existing OpenCluely install and runs the self-test.
+#   -Install           also builds the Windows installer and installs the app,
+#                      so it appears in the Start menu and on the desktop.
+#   -ImportOpenCluely  copy your Gemini key from an OpenCluely install.
+#   -SkipSelfTest      skip the self-test.
+#   -NoStart           don't open the app at the end.
 param(
+    [switch]$Install,
     [switch]$ImportOpenCluely,
     [switch]$SkipSelfTest,
     [switch]$NoStart
@@ -63,8 +71,36 @@ if (-not $SkipSelfTest) {
     $importArg = @()
 }
 
-if (-not $NoStart) {
+if ($Install) {
+    Step 'Building the Windows installer (first build downloads ~50 MB of tools)'
+    npm run dist:win
+    if ($LASTEXITCODE -ne 0) { throw 'Building the installer failed' }
+    $appVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
+    $installer = Join-Path $PSScriptRoot "dist/InterviewMe-Setup-$appVersion.exe"
+    if (-not (Test-Path $installer)) { throw "Installer not found at $installer" }
+
+    Step 'Closing any running copy of InterviewMe'
+    Get-Process InterviewMe -ErrorAction SilentlyContinue | Stop-Process -Force
+    Get-CimInstance Win32_Process -Filter "Name='electron.exe'" |
+        Where-Object { $_.ExecutablePath -like "$PSScriptRoot*" } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Seconds 1
+
+    Step 'Installing InterviewMe for your user account'
+    $proc = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait
+    if ($proc.ExitCode -ne 0) { throw "The installer exited with code $($proc.ExitCode)" }
+    $installed = Join-Path $env:LOCALAPPDATA 'Programs\InterviewMe\InterviewMe.exe'
+    Write-Host "Installed to $installed"
+    Write-Host 'Find it in the Start menu as "InterviewMe" (there is a desktop shortcut too).'
+
+    if (-not $NoStart) {
+        Step 'Starting InterviewMe'
+        Start-Process -FilePath $installed
+        Write-Host 'The overlay appears at the top of your screen. Ctrl+\ shows/hides it, Ctrl+Enter asks about your screen.'
+    }
+} elseif (-not $NoStart) {
     Step 'Starting InterviewMe'
     Start-Process -FilePath $electron -ArgumentList (@('.') + $importArg) -WorkingDirectory $PSScriptRoot
     Write-Host 'The overlay appears at the top of your screen. Ctrl+\ shows/hides it, Ctrl+Enter asks about your screen.'
+    Write-Host 'Tip: run .\setup.ps1 -Install to put InterviewMe in the Start menu.'
 }

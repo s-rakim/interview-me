@@ -65,6 +65,7 @@ const DEFAULTS = {
     autoSuggest: true,
     autoNotes: true,
     liveInsights: true,
+    launchAtLogin: false,
   },
   hotkeys: {
     assist: 'CommandOrControl+Enter',

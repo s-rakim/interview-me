@@ -10,10 +10,9 @@
     "start": "electron .",
     "dev": "electron . --dev",
     "selftest": "electron . --selftest",
-    "check": "node scripts/check.js",
     "icons": "node scripts/make-icons.js",
     "dist": "electron-builder",
-    "dist:win": "electron-builder --win nsis",
+    "dist:win": "electron-builder --win nsis --x64",
     "dist:mac": "electron-builder --mac dmg"
   },
   "dependencies": {
@@ -42,12 +41,28 @@
       "LICENSE"
     ],
     "win": {
-      "target": "nsis",
-      "icon": "assets/icon.png"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "executableName": "InterviewMe"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createStartMenuShortcut": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "InterviewMe",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "InterviewMe-Setup-${version}.${ext}"
     },
     "mac": {
       "target": "dmg",
@@ -61,6 +76,8 @@
     "linux": {
       "target": "AppImage",
       "icon": "assets/icon.png"
-    }
-  }
+    },
+    "copyright": "InterviewMe contributors"
+  },
+  "author": "s-rakim"
 }

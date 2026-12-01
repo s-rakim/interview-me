@@ -12,6 +12,7 @@ const protocolSetup = require('./protocol');
 const ARGS = new Set(process.argv.slice(1));
 const DEV = ARGS.has('--dev');
 const SELFTEST = ARGS.has('--selftest');
+const BACKGROUND = ARGS.has('--background'); // started at login: overlay + tray only
 
 if (process.platform === 'win32') app.setAppUserModelId('dev.interviewme.app');
 protocolSetup.registerScheme();
@@ -391,10 +392,22 @@ function start() {
       platform: process.platform,
       version: app.getVersion(),
       paths: { userData: app.getPath('userData'), sessions: sessionsDir },
+      packaged: app.isPackaged,
     };
   }
 
+  // Start with Windows/macOS login. Only for the installed app: in development
+  // it would register the bare electron binary.
+  function applyLoginItem() {
+    if (!app.isPackaged || process.platform === 'linux') return;
+    const want = !!config.get().ui.launchAtLogin;
+    if (app.getLoginItemSettings({ args: ['--background'] }).openAtLogin !== want) {
+      app.setLoginItemSettings({ openAtLogin: want, args: ['--background'] });
+    }
+  }
+
   function applyConfig() {
+    applyLoginItem();
     const cfg = config.get();
     if (alive(overlay)) {
       windows.applyStealth(overlay, stealthOn());
@@ -628,7 +641,8 @@ function start() {
       return;
     }
 
-    openHome(ai.providerReady(config) ? 'home' : 'models');
+    applyLoginItem();
+    if (!BACKGROUND || !ai.providerReady(config)) openHome(ai.providerReady(config) ? 'home' : 'models');
     screen.on('display-removed', () => windows.moveOverlay(overlay, 0, 0));
     log.info('ready', { version: app.getVersion(), userData: app.getPath('userData'), encryption: config.canEncrypt, storedKeys: Object.keys(config.secrets), loadedKeys: Object.keys(config.plain), stealth: stealthOn(), aiReady: ai.providerReady(config), stt: stt.describe() });
   });

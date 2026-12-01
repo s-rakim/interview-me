@@ -4,17 +4,19 @@ A real-time AI copilot overlay in the style of Cluely. It reads your screen, lis
 
 ## Setup (Windows)
 
-Requires Node 22.12+.
+**New here? Follow [docs/FIRST-TIME-SETUP.md](docs/FIRST-TIME-SETUP.md).** It covers installing the prerequisites, the Windows security warning, and adding your API key on first launch.
+
+The short version, with Node 22.12+ and Git installed:
 
 ```powershell
 git clone https://github.com/s-rakim/interview-me.git
 cd interview-me
-powershell -ExecutionPolicy Bypass -File .\setup.ps1 -ImportOpenCluely
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Install
 ```
 
-The script installs dependencies, downloads Electron, runs the self-test and starts the app. `-ImportOpenCluely` copies the Gemini key from an existing OpenCluely install into this app's encrypted store. You can also paste keys later in **Home → AI models**.
+This installs the dependencies, runs a self-test, builds the installer and installs InterviewMe for your user account. It then shows up in the Start menu and on the desktop, so you never need a terminal to open it. Add `-ImportOpenCluely` to reuse the Gemini key from an existing OpenCluely install.
 
-To do it by hand instead:
+For development, run it from source instead:
 
 ```powershell
 npm install
@@ -23,7 +25,7 @@ npm start
 ```
 
 - `npm run selftest` checks screen capture, AI answers and transcription, then prints PASS or FAIL for each.
-- `npm run dist:win` builds an installer into `dist/`.
+- `npm run dist:win` builds the installer into `dist/` (`InterviewMe-Setup-<version>.exe`).
 
 ## Features
 

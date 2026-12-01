@@ -535,6 +535,9 @@ $('resetKeysBtn').addEventListener('click', () => save({ hotkeys: DEFAULT_KEYS }
 function renderGeneral() {
   const ui = ST.config.ui;
   $('stealthToggle').checked = ui.stealth;
+  $('loginToggle').checked = !!ui.launchAtLogin;
+  $('loginToggle').disabled = !ST.packaged;
+  if (!ST.packaged) $('loginHint').textContent = 'Available in the installed app (Start menu), not when running from a terminal with npm start.';
   $('opacityRange').value = ui.opacity;
   $('opacityVal').textContent = `${Math.round(ui.opacity * 100)}%`;
   $('widthRange').value = ui.width;
@@ -543,6 +546,7 @@ function renderGeneral() {
   $('versionText').textContent = `v${ST.version}`;
 }
 $('stealthToggle').addEventListener('change', (e) => save({ ui: { stealth: e.target.checked } }));
+$('loginToggle').addEventListener('change', (e) => save({ ui: { launchAtLogin: e.target.checked } }));
 $('opacityRange').addEventListener('input', (e) => {
   $('opacityVal').textContent = `${Math.round(e.target.value * 100)}%`;
   saveLater('op', () => ({ ui: { opacity: Number(e.target.value) } }), 150);
