@@ -16,7 +16,7 @@ const SEND = new Set(['audio:frame', 'audio:segment', 'overlay:fit', 'overlay:mo
 const EVENTS = new Set([
   'ai:start', 'ai:delta', 'ai:done', 'ai:error', 'ai:cancelled',
   'transcript:partial', 'transcript:final', 'stt:error', 'insights',
-  'hotkey', 'toast', 'config:changed', 'session:reset', 'sessions:changed', 'listening', 'home:tab',
+  'hotkey', 'toast', 'config:changed', 'session:reset', 'sessions:changed', 'listening', 'home:tab', 'overlay:focus-input',
 ]);
 
 contextBridge.exposeInMainWorld('api', {

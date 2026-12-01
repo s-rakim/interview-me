@@ -36,6 +36,7 @@ function start() {
   const { FileStore } = require('./files');
   const markdown = require('./markdown');
   const windows = require('./windows');
+  const captureProtection = require('./capture-protection');
 
   const config = new Config();
   const sessionsDir = path.join(app.getPath('userData'), 'sessions');
@@ -522,8 +523,21 @@ function start() {
   handle('overlay:show', () => showOverlay());
   handle('overlay:focus', () => {
     if (!alive(overlay)) return;
-    showOverlay();
+    overlay.setFocusable(true);
+    overlay.show();
+    captureProtection.focusWindow(overlay);
     overlay.focus();
+    overlay.webContents.focus();
+    toOverlay('overlay:focus-input', {});
+    // Some foreground applications immediately reclaim focus. Reassert once
+    // after the native request, then put DOM focus in the composer.
+    setTimeout(() => {
+      if (!alive(overlay)) return;
+      captureProtection.focusWindow(overlay);
+      overlay.focus();
+      overlay.webContents.focus();
+      toOverlay('overlay:focus-input', {});
+    }, 40);
   });
   handle('home:open', (tab) => openHome(tab));
   handle('session:current', () => ({ lines: session.lines, exchanges: session.exchanges, listening }));
@@ -584,6 +598,7 @@ function start() {
   });
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
+    captureProtection.stop();
     try {
       stt?.stop();
       session?.save();
@@ -628,6 +643,7 @@ function start() {
 
     if (process.platform === 'darwin' && config.get().ui.stealth) app.dock?.hide();
 
+    captureProtection.start(stealthOn());
     overlay = windows.createOverlay(config.get());
     windows.applyStealth(overlay, stealthOn());
     overlay.once('ready-to-show', () => {

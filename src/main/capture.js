@@ -7,6 +7,7 @@
 const path = require('path');
 const { desktopCapturer, screen, BrowserWindow, ipcMain } = require('electron');
 const log = require('./logger').create('CAPTURE');
+const captureProtection = require('./capture-protection');
 
 const MAX_WIDTH = 1600; // plenty for reading code/text, keeps image tokens low
 
@@ -69,7 +70,9 @@ function selectRegion(stealth) {
       webPreferences: { preload: path.join(__dirname, '..', 'preload', 'preload.js'), contextIsolation: true, sandbox: true },
     });
     win.setAlwaysOnTop(true, 'screen-saver', 2);
+    captureProtection.addToolWindow(win);
     win.setContentProtection(!!stealth);
+    captureProtection.setEnabled(!!stealth);
     win.setBounds(display.bounds);
     let done = false;
     const finish = (value) => {

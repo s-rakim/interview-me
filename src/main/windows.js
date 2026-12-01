@@ -6,6 +6,7 @@
 //  - home: the dashboard (start session, past sessions, settings).
 const path = require('path');
 const { BrowserWindow, screen, nativeTheme } = require('electron');
+const captureProtection = require('./capture-protection');
 
 const PRELOAD = path.join(__dirname, '..', 'preload', 'preload.js');
 const MAX_HEIGHT_RATIO = 0.82;
@@ -25,6 +26,7 @@ function applyStealth(win, stealth) {
   if (!win || win.isDestroyed()) return;
   // Windows 10 2004+: WDA_EXCLUDEFROMCAPTURE. macOS: NSWindowSharingNone.
   win.setContentProtection(!!stealth);
+  captureProtection.setEnabled(!!stealth);
 }
 
 function createOverlay(cfg) {
@@ -59,6 +61,7 @@ function createOverlay(cfg) {
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.setOpacity(cfg.ui.opacity || 1);
   win.setIgnoreMouseEvents(true, { forward: true });
+  captureProtection.addToolWindow(win);
   applyStealth(win, cfg.ui.stealth);
   win.loadURL('app://local/overlay.html');
   return win;

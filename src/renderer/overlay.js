@@ -494,6 +494,11 @@ function autosize() {
   el.input.style.height = `${Math.min(120, el.input.scrollHeight)}px`;
 }
 el.input.addEventListener('input', autosize);
+el.input.addEventListener('pointerdown', async () => {
+  await api.invoke('overlay:focus');
+  el.input.focus({ preventScroll: true });
+});
+api.on('overlay:focus-input', () => el.input.focus({ preventScroll: true }));
 el.input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
     e.preventDefault();

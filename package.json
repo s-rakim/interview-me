@@ -7,12 +7,13 @@
   "license": "Apache-2.0",
   "private": true,
   "scripts": {
-    "start": "electron .",
-    "dev": "electron . --dev",
-    "selftest": "electron . --selftest",
+    "start": "npm run build:native && electron .",
+    "dev": "npm run build:native && electron . --dev",
+    "selftest": "npm run build:native && electron . --selftest",
+    "build:native": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-capture-protection.ps1",
     "icons": "node scripts/make-icons.js",
-    "dist": "electron-builder",
-    "dist:win": "electron-builder --win nsis --x64",
+    "dist": "npm run build:native && electron-builder",
+    "dist:win": "npm run build:native && electron-builder --win nsis --x64",
     "dist:mac": "electron-builder --mac dmg"
   },
   "dependencies": {
@@ -40,6 +41,12 @@
       "assets/**/*",
       "package.json",
       "LICENSE"
+    ],
+    "extraResources": [
+      {
+        "from": "src/main/native/CaptureProtection.exe",
+        "to": "capture-protection.exe"
+      }
     ],
     "win": {
       "target": [
