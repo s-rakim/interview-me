@@ -14,6 +14,8 @@ const VENDOR = {
   'hljs.css': path.join(ROOT, 'node_modules', 'highlight.js', 'styles', 'github-dark-dimmed.css'),
 };
 const ASSETS = path.join(ROOT, 'assets');
+// KaTeX's stylesheet loads its fonts relative to itself (fonts/KaTeX_*.woff2).
+const KATEX = path.join(ROOT, 'node_modules', 'katex', 'dist');
 
 function registerScheme() {
   protocol.registerSchemesAsPrivileged([
@@ -31,7 +33,11 @@ function handle() {
     const url = new URL(request.url);
     const pathname = decodeURIComponent(url.pathname).replace(/^\/+/, '');
     let file = null;
-    if (pathname.startsWith('vendor/')) file = VENDOR[pathname.slice(7)] || null;
+    if (pathname.startsWith('vendor/katex/')) {
+      const rel = pathname.slice('vendor/katex/'.length);
+      const candidate = path.join(KATEX, rel);
+      if ((rel === 'katex.min.css' || rel.startsWith('fonts/')) && inside(KATEX, candidate)) file = candidate;
+    } else if (pathname.startsWith('vendor/')) file = VENDOR[pathname.slice(7)] || null;
     else if (pathname.startsWith('assets/')) {
       const candidate = path.join(ASSETS, pathname.slice(7));
       if (inside(ASSETS, candidate)) file = candidate;

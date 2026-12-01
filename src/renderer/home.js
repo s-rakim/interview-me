@@ -187,7 +187,7 @@ async function openSession(id) {
         : '<p class="hint">No transcript.</p>',
     answers: () =>
       d.exchanges.length
-        ? d.exchanges.map((x) => `<div class="qa"><div class="q">${esc(x.prompt)} · ${esc(x.model || '')}</div><div class="md">${esc(x.answer).replace(/\n/g, '<br>')}</div></div>`).join('')
+        ? d.exchanges.map((x) => `<div class="qa"><div class="q">${esc(x.prompt)} · ${esc(x.model || '')}</div><div class="md">${x.html ? sanitize(x.html) : esc(x.answer)}</div></div>`).join('')
         : '<p class="hint">No AI answers in this session.</p>',
   };
   const setD = (k) => {

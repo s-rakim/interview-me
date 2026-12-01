@@ -12,7 +12,8 @@ Rules:
 - Use the screenshot when it is relevant: read the code, question, slide or page on screen and work from it. Do not describe the screenshot unless asked.
 - If the transcript is garbled, infer the most likely meaning from context.
 - Never mention that you are an AI, a copilot, or that you are reading a transcript or screenshot.
-- Format with Markdown. Put code in fenced blocks with a language tag.`;
+- Format with Markdown. Put code in fenced blocks with a language tag.
+- Write math in LaTeX: inline as $...$ and display equations on their own line as $$...$$. Never put equations in code blocks, and never write LaTeX outside those delimiters.`;
 
 const MODES = {
   general: {

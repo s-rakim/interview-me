@@ -46,6 +46,10 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--muted); background
 .md th { background: rgba(255,255,255,0.05); }
 .md hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .md input[type=checkbox] { margin-right: 6px; }
+.md .katex { font-size: 1.08em; }
+.md .math-display { display: block; overflow-x: auto; overflow-y: hidden; margin: 2px 0 12px; padding: 4px 2px; }
+.md .math-display .katex-display { margin: 0; }
+.md .katex-error { color: #fbbf24 !important; font-family: var(--mono); font-size: 12.5px; }
 .code-block { position: relative; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #0b0c10; overflow: hidden; }
 .code-block pre { margin: 0; padding: 30px 14px 12px; overflow-x: auto; }
 .code-block code.hljs { background: none; padding: 0; font-size: 12.5px; line-height: 1.55; }

@@ -524,7 +524,11 @@ function start() {
     const safe = String(id).replace(/[^0-9A-Za-z-]/g, '');
     const file = path.join(sessionsDir, `${safe}.json`);
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return { ...data, notesHtml: data.notes ? markdown.render(data.notes) : '' };
+    return {
+      ...data,
+      notesHtml: data.notes ? markdown.render(data.notes) : '',
+      exchanges: data.exchanges.map((e) => ({ ...e, html: markdown.render(e.answer) })),
+    };
   });
   handle('session:delete', (id) => {
     const safe = String(id).replace(/[^0-9A-Za-z-]/g, '');
