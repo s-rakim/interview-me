@@ -74,6 +74,8 @@ const DEFAULTS = {
     say: 'CommandOrControl+Shift+Enter',
     reset: 'CommandOrControl+Alt+R',
     region: 'CommandOrControl+Alt+S',
+    scrollUp: 'CommandOrControl+Shift+Up',
+    scrollDown: 'CommandOrControl+Shift+Down',
     moveUp: 'CommandOrControl+Alt+Up',
     moveDown: 'CommandOrControl+Alt+Down',
     moveLeft: 'CommandOrControl+Alt+Left',

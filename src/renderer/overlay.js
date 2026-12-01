@@ -598,9 +598,24 @@ el.menu.addEventListener('click', async (e) => {
 });
 
 // --------------------------------------------------------------- hotkeys
+// Page through the open card (answer, transcript or insights). The first press
+// opens a closed card instead of scrolling it.
+function scrollCard(dir) {
+  if (!S.cardOpen) {
+    if (current()) openCard('response');
+    return;
+  }
+  const b = el.body;
+  const step = Math.max(80, Math.round(b.clientHeight * 0.6)); // keep some lines in view for context
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  b.scrollBy({ top: dir * step, behavior: smooth ? 'smooth' : 'auto' });
+}
+
 api.on('hotkey', ({ name }) => {
   if (name === 'assist') submit();
   else if (name === 'listen') toggleListening();
+  else if (name === 'scrollUp') scrollCard(-1);
+  else if (name === 'scrollDown') scrollCard(1);
 });
 api.on('toast', ({ message }) => toast(message));
 document.addEventListener('keydown', (e) => {

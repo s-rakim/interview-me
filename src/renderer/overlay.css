@@ -69,7 +69,13 @@ html, body { background: transparent; overflow: hidden; user-select: none; }
 .pager button { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--muted); }
 .pager button:hover { background: rgba(255,255,255,0.08); }
 
-.card-body { overflow-y: auto; max-height: var(--body-max, 460px); min-height: 0; padding: 14px 16px 6px; user-select: text; }
+.card-body { overflow-y: auto; max-height: var(--body-max, 460px); min-height: 0; padding: 14px 16px 6px; user-select: text; scrollbar-gutter: stable; }
+/* A scrollbar you can actually see and grab: long answers otherwise look cut off. */
+.card-body::-webkit-scrollbar { width: 12px; }
+.card-body::-webkit-scrollbar-track { background: rgba(255,255,255,0.06); border: 3px solid transparent; background-clip: padding-box; border-radius: 12px; margin: 6px 0; }
+.card-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.34); border: 3px solid transparent; background-clip: padding-box; border-radius: 12px; min-height: 36px; }
+.card-body::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,0.52); }
+.card-body::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
 .view { min-height: 40px; }
 .prompt-line { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; display: flex; gap: 8px; align-items: baseline; }
 .prompt-line b { color: var(--faint); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }

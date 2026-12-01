@@ -41,6 +41,8 @@ const HOTKEYS = [
   ['listen', 'Start / stop listening', ''],
   ['region', 'Ask about a screen region', 'Drag a box around what you want help with'],
   ['reset', 'New session', 'Save the current session and start fresh'],
+  ['scrollUp', 'Scroll answer up', 'Page back through a long answer'],
+  ['scrollDown', 'Scroll answer down', 'Page forward through a long answer'],
   ['moveUp', 'Move overlay up', ''],
   ['moveDown', 'Move overlay down', ''],
   ['moveLeft', 'Move overlay left', ''],
@@ -491,7 +493,8 @@ $('micTestBtn').addEventListener('click', async () => {
 let recordingKey = null;
 const DEFAULT_KEYS = {
   assist: 'CommandOrControl+Enter', toggle: 'CommandOrControl+\\', listen: 'CommandOrControl+Shift+L', say: 'CommandOrControl+Shift+Enter',
-  reset: 'CommandOrControl+Alt+R', region: 'CommandOrControl+Alt+S', moveUp: 'CommandOrControl+Alt+Up', moveDown: 'CommandOrControl+Alt+Down',
+  reset: 'CommandOrControl+Alt+R', region: 'CommandOrControl+Alt+S',
+  scrollUp: 'CommandOrControl+Shift+Up', scrollDown: 'CommandOrControl+Shift+Down', moveUp: 'CommandOrControl+Alt+Up', moveDown: 'CommandOrControl+Alt+Down',
   moveLeft: 'CommandOrControl+Alt+Left', moveRight: 'CommandOrControl+Alt+Right',
 };
 function renderShortcuts() {

@@ -53,6 +53,7 @@ npm start
 | Ctrl+Shift+L | Start / stop listening |
 | Ctrl+Alt+S | Ask about a screen region |
 | Ctrl+Alt+R | New session |
+| Ctrl+Shift+Up / Down | Scroll the answer up / down |
 | Ctrl+Alt+Arrows | Move overlay |
 
 These are global: they work even when another app is focused. If one clashes with an app you use (Ctrl+Enter often sends messages), change it in **Home → Shortcuts**.

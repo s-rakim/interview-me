@@ -304,6 +304,14 @@ function start() {
         if (current) current.controller.abort();
         endSession({ notes: true });
       },
+      scrollUp: () => {
+        showOverlay();
+        toOverlay('hotkey', { name: 'scrollUp' });
+      },
+      scrollDown: () => {
+        showOverlay();
+        toOverlay('hotkey', { name: 'scrollDown' });
+      },
       moveUp: () => saveWindowPos(windows.moveOverlay(overlay, 0, -step)),
       moveDown: () => saveWindowPos(windows.moveOverlay(overlay, 0, step)),
       moveLeft: () => saveWindowPos(windows.moveOverlay(overlay, -step, 0)),
