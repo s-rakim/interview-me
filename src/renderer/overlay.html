@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self' data:" />
+    <title>InterviewMe</title>
+    <link rel="stylesheet" href="/base.css" />
+    <link rel="stylesheet" href="/vendor/hljs.css" />
+    <link rel="stylesheet" href="/overlay.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Pill bar -->
+      <div class="pill hit" id="pill">
+        <div class="pill-drag" title="Drag to move"><span class="logo-dot"></span></div>
+
+        <button class="pill-btn listen" id="listenBtn" title="Start / stop listening">
+          <span class="rec-dot"></span>
+          <span class="listen-label">Listen</span>
+          <span class="timer" id="timer">00:00</span>
+          <span class="meters"><span class="meter" id="meterMe"></span><span class="meter them" id="meterThem"></span></span>
+        </button>
+
+        <span class="pill-sep"></span>
+        <button class="pill-btn" id="askBtn" title="Ask AI"><span>Ask</span><kbd id="kAssist">Ctrl+↵</kbd></button>
+        <span class="pill-sep"></span>
+        <button class="pill-btn" id="hideBtn" title="Hide overlay"><span>Show/Hide</span><kbd id="kToggle">Ctrl+\</kbd></button>
+        <span class="pill-sep"></span>
+        <button class="pill-btn icon-only" id="menuBtn" title="More"><i data-icon="dots" data-size="18"></i></button>
+      </div>
+
+      <!-- Menu -->
+      <div class="menu hit" id="menu" hidden>
+        <button data-menu="home"><i data-icon="home"></i>Open Home</button>
+        <button data-menu="personalize"><i data-icon="user"></i>Personalize</button>
+        <div class="menu-group">
+          <div class="menu-label">Mode</div>
+          <div class="menu-modes" id="menuModes"></div>
+        </div>
+        <button data-menu="region"><i data-icon="crop"></i>Capture region <kbd id="kRegion"></kbd></button>
+        <button data-menu="transcript"><i data-icon="list"></i>Show transcript</button>
+        <button data-menu="stealth"><i data-icon="shield"></i><span id="stealthLabel">Undetectable: on</span></button>
+        <button data-menu="reset"><i data-icon="refresh"></i>New session <kbd id="kReset"></kbd></button>
+        <div class="menu-sep"></div>
+        <button data-menu="quit" class="danger"><i data-icon="power"></i>Quit</button>
+      </div>
+
+      <!-- Card -->
+      <section class="card hit" id="card" hidden>
+        <header class="card-head">
+          <div class="chips" id="chips"></div>
+          <div class="tabs" id="tabs">
+            <button data-view="response" class="active">Response</button>
+            <button data-view="transcript">Transcript <span class="badge" id="lineCount" hidden>0</span></button>
+            <button data-view="insights" id="insightsTab">Insights</button>
+          </div>
+          <div class="head-actions">
+            <span class="pager" id="pager" hidden>
+              <button id="prevBtn" title="Previous answer"><i data-icon="chevronLeft"></i></button>
+              <span id="pagerText">1/1</span>
+              <button id="nextBtn" title="Next answer"><i data-icon="chevronRight"></i></button>
+            </span>
+            <button class="icon-btn" id="copyBtn" title="Copy answer"><i data-icon="copy"></i></button>
+            <button class="icon-btn" id="closeBtn" title="Close (Esc)"><i data-icon="x"></i></button>
+          </div>
+        </header>
+
+        <div class="card-body" id="body">
+          <div class="view" data-view="response">
+            <div class="prompt-line" id="promptLine" hidden></div>
+            <div class="thinking" id="thinking" hidden><span></span><span></span><span></span><em id="thinkingText">Thinking</em></div>
+            <div class="answer md" id="answer"></div>
+            <div class="error-box" id="errorBox" hidden></div>
+            <div class="empty" id="emptyResponse">
+              <div class="empty-title">How can I help?</div>
+              <div class="empty-sub">Press <kbd id="kAssist2">Ctrl+↵</kbd> to get help with what is on your screen, or pick an action below.</div>
+            </div>
+          </div>
+          <div class="view" data-view="transcript" hidden>
+            <div class="transcript" id="transcript">
+              <div class="empty small" id="emptyTranscript">Nothing heard yet. Press Listen to start transcribing the conversation.</div>
+            </div>
+          </div>
+          <div class="view" data-view="insights" hidden>
+            <div class="insights" id="insights">
+              <div class="empty small">Live insights appear here while you are listening.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions" id="actions">
+          <button class="action" data-action="assist"><i data-icon="sparkles"></i>Assist</button>
+          <button class="action" data-action="say"><i data-icon="message"></i>What should I say?</button>
+          <button class="action" data-action="followups"><i data-icon="help"></i>Follow-up questions</button>
+          <button class="action" data-action="recap"><i data-icon="refresh"></i>Recap</button>
+        </div>
+
+        <div class="attachments" id="attachments" hidden></div>
+        <form class="composer" id="composer">
+          <button type="button" class="icon-btn" id="attachBtn" title="Attach files or images"><i data-icon="clip" data-size="17"></i></button>
+          <button type="button" class="icon-btn toggle on" id="screenBtn" title="Include a screenshot of your screen"><i data-icon="monitor" data-size="17"></i></button>
+          <button type="button" class="icon-btn" id="regionBtn" title="Select a screen region"><i data-icon="crop" data-size="17"></i></button>
+          <textarea id="input" rows="1" placeholder="Ask about your screen or conversation, or Ctrl+↵ for Assist" spellcheck="false"></textarea>
+          <button type="button" class="smart" id="smartBtn" title="Smart: use your stronger model for this answer"><i data-icon="zap" data-size="14"></i>Smart</button>
+          <button type="submit" class="send" id="sendBtn" title="Send"><i data-icon="send" data-size="17"></i></button>
+          <input type="file" id="fileInput" multiple hidden accept="image/*,application/pdf,.txt,.md,.csv,.json,.py,.js,.ts,.java,.c,.cpp,.cs,.go,.rb,.rs,.sql,.html,.css,.yaml,.yml" />
+        </form>
+        <div class="drop-hint" id="dropHint" hidden><i data-icon="upload" data-size="22"></i>Drop files to attach</div>
+      </section>
+
+      <div class="toast hit" id="toast" hidden></div>
+    </div>
+    <script type="module" src="/overlay.js"></script>
+  </body>
+</html>

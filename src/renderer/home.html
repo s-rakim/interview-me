@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'" />
+    <title>InterviewMe</title>
+    <link rel="stylesheet" href="/base.css" />
+    <link rel="stylesheet" href="/vendor/hljs.css" />
+    <link rel="stylesheet" href="/home.css" />
+  </head>
+  <body>
+    <div class="titlebar"><span class="logo-dot"></span><span class="brand">InterviewMe</span><span class="tb-status" id="tbStatus"></span></div>
+    <div class="shell">
+      <nav class="side">
+        <button class="nav active" data-tab="home"><i data-icon="home"></i>Home</button>
+        <button class="nav" data-tab="sessions"><i data-icon="history"></i>Sessions</button>
+        <button class="nav" data-tab="personalize"><i data-icon="user"></i>Personalize</button>
+        <div class="nav-label">Settings</div>
+        <button class="nav" data-tab="models"><i data-icon="cpu"></i>AI models</button>
+        <button class="nav" data-tab="audio"><i data-icon="wave"></i>Audio &amp; transcription</button>
+        <button class="nav" data-tab="shortcuts"><i data-icon="keyboard"></i>Shortcuts</button>
+        <button class="nav" data-tab="general"><i data-icon="settings"></i>General</button>
+        <div class="side-foot">
+          <div class="undetect" id="sideUndetect"></div>
+          <button class="nav subtle" id="quitBtn"><i data-icon="power"></i>Quit</button>
+        </div>
+      </nav>
+
+      <main class="main">
+        <!-- HOME -->
+        <section class="tab" data-tab="home">
+          <div class="banner warn" id="setupBanner" hidden>
+            <i data-icon="zap"></i><div><b>Add an AI key to get started.</b> Your Gemini key from OpenCluely can be imported in one click.</div>
+            <button class="btn small" data-goto="models">Set up AI</button>
+          </div>
+          <div class="banner warn" id="hotkeyBanner" hidden></div>
+
+          <div class="hero">
+            <div class="hero-text">
+              <h1 id="heroTitle">Ready when you are</h1>
+              <p>Start listening when your call begins. InterviewMe hears both sides, reads your screen when you ask, and suggests what to say. It stays out of screen shares and recordings.</p>
+              <div class="hero-actions">
+                <button class="btn primary big" id="startBtn"><i data-icon="mic" data-size="18"></i><span>Start listening</span></button>
+                <button class="btn big" id="assistNowBtn"><i data-icon="sparkles" data-size="18"></i>Ask about my screen</button>
+                <button class="btn ghost big" id="showOverlayBtn"><i data-icon="eye" data-size="18"></i>Show overlay</button>
+              </div>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+              <div class="mock-pill"><span class="logo-dot"></span><span class="mp-rec"></span>Listen<span class="mp-sep"></span>Ask<span class="mp-sep"></span>Show/Hide</div>
+              <div class="mock-card">
+                <div class="mc-chip">Viewed screen</div>
+                <div class="mc-line w90"></div><div class="mc-line w70"></div><div class="mc-line w80"></div>
+                <div class="mc-actions"><span></span><span></span><span></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="status-grid" id="statusGrid"></div>
+
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-head"><h3>Recent sessions</h3><button class="link" data-goto="sessions">View all</button></div>
+              <div id="recentList" class="recent"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>Shortcuts</h3><button class="link" data-goto="shortcuts">Customize</button></div>
+              <div id="cheatSheet" class="cheats"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SESSIONS -->
+        <section class="tab" data-tab="sessions" hidden>
+          <div class="page-head">
+            <div><h2>Sessions</h2><p class="sub">Notes, transcripts and answers from every conversation. Ask AI across all of them.</p></div>
+            <button class="btn" id="openSessionsFolder"><i data-icon="folder"></i>Open folder</button>
+          </div>
+          <form class="ask-bar" id="askAllForm">
+            <i data-icon="sparkles"></i>
+            <input id="askAllInput" placeholder="Ask about all your past sessions… e.g. “What did I promise to send after the Acme call?”" />
+            <button class="btn primary small" type="submit">Ask</button>
+          </form>
+          <div class="ask-answer md" id="askAllAnswer" hidden></div>
+          <div class="sessions">
+            <div class="session-list" id="sessionList"></div>
+            <div class="session-detail" id="sessionDetail">
+              <div class="empty-state"><i data-icon="history" data-size="28"></i><p>Select a session to see its notes and transcript.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PERSONALIZE -->
+        <section class="tab" data-tab="personalize" hidden>
+          <div class="page-head"><div><h2>Personalize</h2><p class="sub">Tell InterviewMe who you are and how to answer. This goes into every response.</p></div></div>
+          <div class="panel">
+            <h3>Mode</h3>
+            <div class="mode-grid" id="modeGrid"></div>
+          </div>
+          <div class="panel">
+            <h3>Your background</h3>
+            <p class="hint">Paste your resume highlights, the role you are interviewing for, your product, or anything the AI should know about you.</p>
+            <textarea id="contextInput" rows="7" placeholder="e.g. Senior backend engineer, 6 years at fintech startups. Led migration of payments service to Go. Interviewing for Staff Engineer at Acme (distributed systems)."></textarea>
+          </div>
+          <div class="panel">
+            <h3>Custom instructions</h3>
+            <p class="hint">How should answers sound? Length, tone, language, things to avoid.</p>
+            <textarea id="instructionsInput" rows="4" placeholder="e.g. Keep answers under 4 sentences. Sound confident but humble. Use Python for code. Answer in English."></textarea>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Files</h3><span class="hint" id="filesHint"></span></div>
+            <p class="hint">Upload a resume, job description, case study or notes. PDFs and images are converted to text once with your AI model, then used as background for every answer.</p>
+            <label class="dropzone" id="dropzone">
+              <i data-icon="upload" data-size="22"></i>
+              <span><b>Drop files here</b> or click to upload</span>
+              <span class="hint">PDF, images, TXT, MD, CSV, JSON, code · up to 15 MB each</span>
+              <input type="file" id="ctxFileInput" multiple hidden accept="application/pdf,image/*,.txt,.md,.csv,.json,.py,.js,.ts,.java,.c,.cpp,.cs,.go,.rb,.rs,.sql,.html,.yaml,.yml" />
+            </label>
+            <div class="file-list" id="fileList"></div>
+          </div>
+        </section>
+
+        <!-- MODELS -->
+        <section class="tab" data-tab="models" hidden>
+          <div class="page-head">
+            <div><h2>AI models</h2><p class="sub">Pick the model that answers. Keys are encrypted with your OS keychain and never leave this computer except to call the provider.</p></div>
+            <button class="btn" id="importBtn"><i data-icon="upload"></i>Import keys from OpenCluely</button>
+          </div>
+          <div class="provider-grid" id="providerGrid"></div>
+          <div class="panel" id="providerPanel"></div>
+          <div class="panel">
+            <div class="panel-head"><h3>Test</h3></div>
+            <div class="row"><button class="btn primary" id="testBtn"><i data-icon="play"></i>Test connection</button><span id="testResult" class="hint"></span></div>
+          </div>
+          <div class="panel recommend">
+            <h3>Which model should I use?</h3>
+            <table class="rec-table">
+              <thead><tr><th>Use</th><th>Pick</th><th>Why</th></tr></thead>
+              <tbody>
+                <tr><td>Default, live calls</td><td><code>gemini-3.5-flash-lite</code></td><td>About 0.5 s to first word in testing, reads screenshots, very cheap ($0.30 / $2.50 per 1M tokens).</td></tr>
+                <tr><td>Coding interviews</td><td><code>claude-sonnet-5-5</code> or <code>claude-opus-5-5</code></td><td>Strongest code and reasoning. Use the Smart toggle so only hard questions pay for it.</td></tr>
+                <tr><td>Cheapest Claude</td><td><code>claude-haiku-5-5</code></td><td>Fast and very cheap ($0.10 / $0.50), sees images.</td></tr>
+                <tr><td>Smart toggle (Gemini)</td><td><code>gemini-3.8-flash</code></td><td>Smarter Flash. It can return “high demand” errors at peak; the app falls back automatically.</td></tr>
+                <tr><td>OpenAI</td><td><code>gpt-6.1-terra</code> / <code>gpt-6-luna</code></td><td>Terra for quality, Luna for speed and cost.</td></tr>
+                <tr><td>Offline / free</td><td>Local (Ollama, LM Studio)</td><td>Private and free, but slower. Needs a vision model for screen questions.</td></tr>
+              </tbody>
+            </table>
+            <p class="hint">Full guide with prices: <code>docs/MODELS.md</code> in the project.</p>
+          </div>
+        </section>
+
+        <!-- AUDIO -->
+        <section class="tab" data-tab="audio" hidden>
+          <div class="page-head"><div><h2>Audio &amp; transcription</h2><p class="sub">Your mic is labelled “Me”. Everything your computer plays (the other people on the call) is labelled “Them”.</p></div></div>
+          <div class="panel">
+            <h3>Transcription service</h3>
+            <div class="stt-grid" id="sttGrid"></div>
+            <div id="sttFields"></div>
+          </div>
+          <div class="panel">
+            <h3>Sources</h3>
+            <div class="toggle-row"><div><b>Microphone</b><span class="hint">Your voice</span></div><label class="switch"><input type="checkbox" id="micToggle" /><span></span></label></div>
+            <div class="row gap">
+              <select id="micSelect"></select>
+              <button class="btn small" id="micTestBtn"><i data-icon="mic"></i>Test mic</button>
+              <div class="level"><span id="micLevel"></span></div>
+            </div>
+            <div class="toggle-row"><div><b>System audio</b><span class="hint">The other side of the call (Windows: captured automatically. macOS: route call audio to a virtual device such as BlackHole and pick it as the mic.)</span></div><label class="switch"><input type="checkbox" id="sysToggle" /><span></span></label></div>
+            <p class="hint">Tip: wear headphones. On laptop speakers your mic re-hears the other side; InterviewMe drops those echoes, but headphones give the cleanest transcript.</p>
+          </div>
+          <div class="panel">
+            <h3>While listening</h3>
+            <div class="toggle-row"><div><b>Auto-suggest answers</b><span class="hint">When the other side asks a question, show what to say automatically.</span></div><label class="switch"><input type="checkbox" id="autoSuggestToggle" /><span></span></label></div>
+            <div class="toggle-row"><div><b>Live insights</b><span class="hint">Rolling summary and suggested actions every ~30 s.</span></div><label class="switch"><input type="checkbox" id="insightsToggle" /><span></span></label></div>
+            <div class="toggle-row"><div><b>Meeting notes</b><span class="hint">Write summary, decisions and action items when you stop listening.</span></div><label class="switch"><input type="checkbox" id="notesToggle" /><span></span></label></div>
+          </div>
+        </section>
+
+        <!-- SHORTCUTS -->
+        <section class="tab" data-tab="shortcuts" hidden>
+          <div class="page-head">
+            <div><h2>Shortcuts</h2><p class="sub">Work everywhere, even when another app is focused. Click a shortcut and press the new keys.</p></div>
+            <button class="btn" id="resetKeysBtn"><i data-icon="refresh"></i>Reset to defaults</button>
+          </div>
+          <div class="panel" id="shortcutList"></div>
+        </section>
+
+        <!-- GENERAL -->
+        <section class="tab" data-tab="general" hidden>
+          <div class="page-head"><div><h2>General</h2></div></div>
+          <div class="panel">
+            <div class="toggle-row"><div><b>Undetectable</b><span class="hint">Hide the overlay and this window from screen sharing, screenshots and recordings (Windows 10 2004+ and macOS).</span></div><label class="switch"><input type="checkbox" id="stealthToggle" /><span></span></label></div>
+            <div class="slider-row"><b>Overlay opacity</b><input type="range" id="opacityRange" min="0.5" max="1" step="0.01" /><span id="opacityVal"></span></div>
+            <div class="slider-row"><b>Overlay width</b><input type="range" id="widthRange" min="560" max="1100" step="10" /><span id="widthVal"></span></div>
+          </div>
+          <div class="panel">
+            <h3>Data</h3>
+            <p class="hint">Everything stays on this computer: <code id="dataPath"></code></p>
+            <div class="row gap"><button class="btn" id="openDataBtn"><i data-icon="folder"></i>Open data folder</button></div>
+          </div>
+          <div class="panel">
+            <h3>About</h3>
+            <p class="hint">InterviewMe <span id="versionText"></span> · an open real-time AI copilot. Use it where AI help is allowed: some interviews, exams and meetings forbid it.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast" hidden></div>
+    <script type="module" src="/home.js"></script>
+  </body>
+</html>

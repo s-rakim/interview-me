@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>Select region</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: rgba(8, 9, 14, 0.38); cursor: crosshair; user-select: none; overflow: hidden; font-family: 'Segoe UI', -apple-system, system-ui, sans-serif; }
+      #box { position: fixed; border: 1.5px solid #7c8cff; border-radius: 4px; box-shadow: 0 0 0 9999px rgba(8, 9, 14, 0.35); background: rgba(124, 140, 255, 0.06); display: none; }
+      #size { position: absolute; right: 0; bottom: -24px; font-size: 11px; color: #dfe3ff; background: rgba(20, 22, 32, 0.9); padding: 2px 7px; border-radius: 6px; }
+      #hint { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); color: #eceef4; background: rgba(17, 18, 24, 0.92); border: 1px solid rgba(255, 255, 255, 0.12); padding: 8px 16px; border-radius: 999px; font-size: 13px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); }
+      kbd { font: inherit; font-size: 11px; background: rgba(255, 255, 255, 0.1); border-radius: 5px; padding: 1px 6px; }
+    </style>
+  </head>
+  <body>
+    <div id="hint">Drag to select the part of the screen to ask about · <kbd>Esc</kbd> to cancel</div>
+    <div id="box"><span id="size"></span></div>
+    <script src="/select.js"></script>
+  </body>
+</html>
