@@ -13,7 +13,7 @@ let selectedSession = null;
 
 // ---------------------------------------------------------------- catalogs
 const PROVIDERS = {
-  gemini: { name: 'Gemini', blurb: 'Fastest + cheapest. Recommended.', key: 'gemini', keyUrl: 'https://aistudio.google.com/app/apikey', models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.1-pro-preview', 'gemini-4-hydrogen', 'gemini-4-carbon'] },
+  gemini: { name: 'Gemini', blurb: 'Fastest + recommended.', key: 'gemini', keyUrl: 'https://aistudio.google.com/app/apikey', models: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] },
   anthropic: { name: 'Claude', blurb: 'Best for coding and reasoning.', key: 'anthropic', keyUrl: 'https://platform.claude.com/settings/keys', models: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-2'] },
   openai: { name: 'OpenAI', blurb: 'GPT models.', key: 'openai', keyUrl: 'https://platform.openai.com/api-keys', models: ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.2-astra'] },
   compatible: { name: 'Local / other', blurb: 'Ollama, LM Studio, OpenRouter, Groq…', key: 'compatible', models: ['llama3.2-vision', 'qwen2.5vl', 'gemma3', 'llava'] },
@@ -23,7 +23,7 @@ const STT = {
   deepgram: { name: 'Deepgram', blurb: 'Real-time words as people talk. Best live.', key: 'deepgram', keyUrl: 'https://console.deepgram.com/', modelKey: 'deepgramModel', models: ['nova-3', 'nova-3-general', 'nova-2'] },
   groq: { name: 'Groq Whisper', blurb: 'Very cheap, ~1 s after each sentence.', key: 'groq', keyUrl: 'https://console.groq.com/keys', modelKey: 'groqModel', models: ['whisper-large-v3-turbo', 'whisper-large-v3'] },
   openai: { name: 'OpenAI', blurb: 'gpt-transcribe, per sentence.', key: 'openai', keyUrl: 'https://platform.openai.com/api-keys', modelKey: 'openaiModel', models: ['gpt-transcribe'] },
-  gemini: { name: 'Gemini', blurb: 'Uses your Gemini key. No extra signup.', key: 'gemini', modelKey: 'geminiModel', models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'] },
+  gemini: { name: 'Gemini', blurb: 'Uses your Gemini key. No extra signup.', key: 'gemini', modelKey: 'geminiModel', models: ['gemini-3.5-transcribe', 'gemini-4-hydrogen'] },
   compatible: { name: 'Local Whisper', blurb: 'Any OpenAI-compatible server.', modelKey: 'compatibleModel', models: ['whisper-1', 'Systran/faster-whisper-large-v3'] },
   off: { name: 'Off', blurb: 'No transcription' },
 };
@@ -312,8 +312,13 @@ dz.addEventListener('drop', (e) => {
 let viewProvider = null;
 function keyField(name, label, url) {
   const set = ST.keys[name];
+  const link = url
+    ? api.isWeb
+      ? `<a class="link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Get a key ${icon('external', 12)}</a>`
+      : `<button class="link" type="button" data-url="${esc(url)}">Get a key ${icon('external', 12)}</button>`
+    : '';
   return `<div class="field">
-    <label>${esc(label)} ${url ? `<button class="link" type="button" data-url="${url}">Get a key ${icon('external', 12)}</button>` : ''}</label>
+    <label>${esc(label)} ${link}</label>
     <div class="inline">
       <input type="password" data-key="${name}" placeholder="${set ? '•••••••••••• saved (paste a new key to replace)' : 'Paste your API key'}" autocomplete="off" spellcheck="false" />
       <button class="btn" type="button" data-savekey="${name}">Save</button>

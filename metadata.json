@@ -1,0 +1,11 @@
+{
+  "name": "InterviewMe",
+  "description": "Real-time AI copilot overlay: sees your screen, hears your meeting, answers instantly.",
+  "requestFramePermissions": [
+    "microphone",
+    "display-capture"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

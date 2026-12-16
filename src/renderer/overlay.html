@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self' data:" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' ws: wss:; font-src 'self' data:" />
     <title>InterviewMe</title>
     <link rel="stylesheet" href="/base.css" />
     <link rel="stylesheet" href="/vendor/hljs.css" />
@@ -111,6 +111,7 @@
 
       <div class="toast hit" id="toast" hidden></div>
     </div>
+    <script src="/web-api.js"></script>
     <script type="module" src="/overlay.js"></script>
   </body>
 </html>

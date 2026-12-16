@@ -29,7 +29,7 @@ async function complete(config, { system, messages, smart = false, signal, onTex
   const common = { model, system, messages, signal, onText };
   switch (provider) {
     case 'gemini':
-      return gemini.stream({ ...common, apiKey: config.getSecret('gemini'), fallbacks: smart ? [cfg.ai.models.gemini, ...cfg.ai.geminiFallbacks] : cfg.ai.geminiFallbacks, maxOutputTokens: maxTokens });
+      return gemini.stream({ ...common, apiKey: config.getSecret('gemini'), fallbacks: smart ? [cfg.ai.models.gemini, ...cfg.ai.geminiFallbacks] : cfg.ai.geminiFallbacks, thinkingLevel: smart ? 'medium' : 'low', maxOutputTokens: maxTokens });
     case 'anthropic':
       return anthropic.stream({ ...common, apiKey: config.getSecret('anthropic'), effort: smart ? 'medium' : cfg.ai.anthropicEffort, maxTokens });
     case 'openai':

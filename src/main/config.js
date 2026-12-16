@@ -5,8 +5,26 @@
 // the renderer — it only learns which ones are set.
 const fs = require('fs');
 const path = require('path');
-const { app, safeStorage } = require('electron');
+const os = require('os');
+const crypto = require('crypto');
 const log = require('./logger').create('CONFIG');
+
+let electronApp = null;
+let electronSafeStorage = null;
+if (process.versions.electron) {
+  try {
+    const electron = require('electron');
+    electronApp = electron.app;
+    electronSafeStorage = electron.safeStorage;
+  } catch {
+    /* fallback to Node.js storage */
+  }
+}
+
+const ROOT_DIR = path.resolve(__dirname, '..', '..');
+const DATA_DIR = electronApp
+  ? electronApp.getPath('userData')
+  : (process.env.INTERVIEWME_DATA_DIR || path.join(ROOT_DIR, '.data'));
 
 const SECRET_NAMES = ['gemini', 'openai', 'anthropic', 'deepgram', 'groq', 'compatible'];
 
@@ -23,19 +41,19 @@ const DEFAULTS = {
   ai: {
     provider: 'gemini', // gemini | anthropic | openai | compatible
     models: {
-      gemini: 'gemini-3.5-flash-lite',
+      gemini: 'gemini-4-hydrogen',
       anthropic: 'claude-opus-5-5',
       openai: 'gpt-6.1-terra',
       compatible: 'llama3.2-vision',
     },
-    // "Smart" toggle in the overlay switches to these for harder questions.
+    // "Smart" toggle in the overlay switches to deeper reasoning.
     smartModels: {
-      gemini: 'gemini-3.8-flash',
+      gemini: 'gemini-4-hydrogen',
       anthropic: 'claude-opus-5-5',
       openai: 'gpt-6.2-sol',
       compatible: '',
     },
-    geminiFallbacks: ['gemini-3.1-flash-lite', 'gemini-3.8-flash'],
+    geminiFallbacks: ['gemini-3.5-flash-lite'],
     anthropicEffort: 'low', // low keeps live answers fast; raise for hard coding problems
     compatibleBaseUrl: 'http://localhost:11434/v1',
     historyTurns: 4,
@@ -46,7 +64,7 @@ const DEFAULTS = {
     deepgramModel: 'nova-3',
     groqModel: 'whisper-large-v3-turbo',
     openaiModel: 'gpt-transcribe',
-    geminiModel: 'gemini-3.5-flash-lite',
+    geminiModel: 'gemini-3.5-transcribe',
     compatibleModel: 'whisper-1',
     captureMic: true,
     captureSystem: true,
@@ -116,20 +134,54 @@ function parseEnvFile(file) {
 const PLACEHOLDER = /^(your_|<|xxx|changeme)/i;
 
 class Config {
-  constructor() {
-    this.dir = app.getPath('userData');
+  constructor(dir = DATA_DIR) {
+    this.dir = dir;
     this.file = path.join(this.dir, 'config.json');
     this.secretsFile = path.join(this.dir, 'secrets.json');
+    this.keyFile = path.join(this.dir, '.key');
     this.data = DEFAULTS;
     this.secrets = {}; // on-disk form (encrypted)
-    this.plain = {}; // decrypted cache, main process only
+    this.plain = {}; // decrypted cache, server process only
     this.env = {};
+    this.localKey = null;
+  }
+
+  _ensureLocalKey() {
+    if (this.localKey) return this.localKey;
+    try {
+      if (fs.existsSync(this.keyFile)) {
+        this.localKey = Buffer.from(fs.readFileSync(this.keyFile, 'utf8').trim(), 'hex');
+      } else {
+        this.localKey = crypto.randomBytes(32);
+        fs.writeFileSync(this.keyFile, this.localKey.toString('hex'), { mode: 0o600 });
+      }
+      return this.localKey.length === 32 ? this.localKey : null;
+    } catch {
+      return null;
+    }
   }
 
   async load() {
     fs.mkdirSync(this.dir, { recursive: true });
     try {
-      if (fs.existsSync(this.file)) this.data = deepMerge(DEFAULTS, JSON.parse(fs.readFileSync(this.file, 'utf8')));
+      if (fs.existsSync(this.file)) {
+        this.data = deepMerge(DEFAULTS, JSON.parse(fs.readFileSync(this.file, 'utf8')));
+        const OLD_GEMINI = new Set(['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.1-pro-preview']);
+        let migrated = false;
+        if (OLD_GEMINI.has(this.data.ai?.models?.gemini)) {
+          this.data.ai.models.gemini = DEFAULTS.ai.models.gemini;
+          migrated = true;
+        }
+        if (OLD_GEMINI.has(this.data.ai?.smartModels?.gemini)) {
+          this.data.ai.smartModels.gemini = DEFAULTS.ai.smartModels.gemini;
+          migrated = true;
+        }
+        if (OLD_GEMINI.has(this.data.stt?.geminiModel)) {
+          this.data.stt.geminiModel = DEFAULTS.stt.geminiModel;
+          migrated = true;
+        }
+        if (migrated) fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2));
+      }
     } catch (e) {
       log.warn('config.json unreadable, using defaults', e.message);
     }
@@ -138,15 +190,36 @@ class Config {
     } catch (e) {
       log.warn('secrets.json unreadable', e.message);
     }
-    // A .env next to package.json (dev) or in userData works as a fallback source of keys.
-    this.env = { ...parseEnvFile(path.join(app.getAppPath(), '.env')), ...parseEnvFile(path.join(this.dir, '.env')), ...process.env };
-    this.canEncrypt = await safeStorage.isAsyncEncryptionAvailable().catch(() => false);
-    for (const [name, stored] of Object.entries(this.secrets)) {
-      try {
-        if (stored.enc && this.canEncrypt) this.plain[name] = (await safeStorage.decryptStringAsync(Buffer.from(stored.value, 'base64'))).result;
-        else if (!stored.enc) this.plain[name] = Buffer.from(stored.value, 'base64').toString('utf8');
-      } catch (e) {
-        log.warn(`could not decrypt ${name} key`, e.message);
+    // A .env at repo root or in userData works as a fallback source of keys.
+    const appBase = electronApp ? electronApp.getAppPath() : ROOT_DIR;
+    this.env = { ...parseEnvFile(path.join(appBase, '.env')), ...parseEnvFile(path.join(this.dir, '.env')), ...process.env };
+    if (electronSafeStorage) {
+      this.canEncrypt = await electronSafeStorage.isAsyncEncryptionAvailable().catch(() => false);
+      for (const [name, stored] of Object.entries(this.secrets)) {
+        try {
+          if (stored.enc && this.canEncrypt) {
+            this.plain[name] = (await electronSafeStorage.decryptStringAsync(Buffer.from(stored.value, 'base64'))).result;
+          } else if (!stored.enc && stored.value) {
+            this.plain[name] = Buffer.from(stored.value, 'base64').toString('utf8');
+          }
+        } catch (e) {
+          log.warn(`could not decrypt ${name} key`, e.message);
+        }
+      }
+    } else {
+      this.canEncrypt = !!this._ensureLocalKey();
+      for (const [name, stored] of Object.entries(this.secrets)) {
+        try {
+          if (stored.enc && stored.iv && stored.tag && this.localKey) {
+            const decipher = crypto.createDecipheriv('aes-256-gcm', this.localKey, Buffer.from(stored.iv, 'base64'));
+            decipher.setAuthTag(Buffer.from(stored.tag, 'base64'));
+            this.plain[name] = Buffer.concat([decipher.update(Buffer.from(stored.value, 'base64')), decipher.final()]).toString('utf8');
+          } else if (!stored.enc && stored.value) {
+            this.plain[name] = Buffer.from(stored.value, 'base64').toString('utf8');
+          }
+        } catch (e) {
+          log.warn(`could not decrypt ${name} key`, e.message);
+        }
       }
     }
     return this;
@@ -177,12 +250,16 @@ class Config {
     if (!v) {
       delete this.secrets[name];
       delete this.plain[name];
-    } else if (this.canEncrypt) {
-      this.secrets[name] = { enc: true, value: (await safeStorage.encryptStringAsync(v)).toString('base64') };
+    } else if (electronSafeStorage && this.canEncrypt) {
+      this.secrets[name] = { enc: true, value: (await electronSafeStorage.encryptStringAsync(v)).toString('base64') };
+      this.plain[name] = v;
+    } else if (!electronSafeStorage && this.canEncrypt && this.localKey) {
+      const iv = crypto.randomBytes(12);
+      const cipher = crypto.createCipheriv('aes-256-gcm', this.localKey, iv);
+      const enc = Buffer.concat([cipher.update(v, 'utf8'), cipher.final()]);
+      this.secrets[name] = { enc: true, iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), value: enc.toString('base64') };
       this.plain[name] = v;
     } else {
-      // Linux without a keyring: fall back to obfuscated storage and say so.
-      log.warn('OS encryption unavailable; storing key base64-encoded only');
       this.secrets[name] = { enc: false, value: Buffer.from(v, 'utf8').toString('base64') };
       this.plain[name] = v;
     }
@@ -195,7 +272,12 @@ class Config {
 
   // Pull keys from an existing OpenCluely install's .env so users don't paste them twice.
   async importOpenCluely() {
-    const file = path.join(app.getPath('appData'), 'opencluely', '.env');
+    const candidates = [
+      ...(electronApp ? [path.join(electronApp.getPath('appData'), 'opencluely', '.env')] : []),
+      path.join(os.homedir(), '.config', 'opencluely', '.env'),
+      path.join(os.homedir(), '.opencluely', '.env'),
+    ];
+    const file = candidates.find((p) => fs.existsSync(p)) || candidates[0];
     const env = parseEnvFile(file);
     const imported = [];
     const take = async (envName, secret) => {
@@ -215,4 +297,4 @@ class Config {
   }
 }
 
-module.exports = { Config, DEFAULTS, SECRET_NAMES, parseEnvFile };
+module.exports = { Config, DEFAULTS, SECRET_NAMES, parseEnvFile, DATA_DIR };

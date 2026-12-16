@@ -1,27 +1,35 @@
 'use strict';
-// Google Gemini provider.
-//
-// Measured against the live API (2026-11-29) while building this:
-// - gemini-3.5-flash-lite rejects thinkingConfig.thinkingBudget = 0 with
-//   400 INVALID_ARGUMENT. That is what broke OpenCluely's primary model and
-//   forced it onto a fallback every time. thinkingLevel MINIMAL works (~0.5 s
-//   to first token).
-// - gemini-3.8-flash rejects thinkingLevel MINIMAL ("not supported for this
-//   model") and accepts LOW.
-// - Flash models return 503 "high demand" at peak; fall through to the next
-//   model in the list instead of failing the request.
+// Google Gemini provider using @google/genai Interactions API.
 const { GoogleGenAI } = require('@google/genai');
 const log = require('../logger').create('GEMINI');
 
 const clients = new Map();
+const audioClients = new Map();
+
 function client(apiKey) {
-  if (!clients.has(apiKey)) clients.set(apiKey, new GoogleGenAI({ apiKey }));
+  if (!clients.has(apiKey)) {
+    clients.set(apiKey, new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    }));
+  }
   return clients.get(apiKey);
 }
 
-function thinkingFor(model) {
-  if (/flash-lite/.test(model)) return { thinkingLevel: 'MINIMAL' };
-  if (/flash|pro|gemini-4/.test(model)) return { thinkingLevel: 'LOW' };
+function audioClient(apiKey) {
+  if (!audioClients.has(apiKey)) {
+    audioClients.set(apiKey, new GoogleGenAI({
+      apiKey,
+      apiVersion: 'v1beta',
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    }));
+  }
+  return audioClients.get(apiKey);
+}
+
+function thinkingFor(model, preferredLevel) {
+  if (/flash-lite/.test(model)) return 'minimal';
+  if (/gemini-4|flash|pro/.test(model)) return preferredLevel || 'low';
   return undefined;
 }
 
@@ -32,39 +40,66 @@ function statusOf(err) {
   return m ? Number(m[1] || m[2]) : 0;
 }
 
-function toContents(messages) {
+function toContentBlocks(m) {
+  const blocks = [];
+  for (const a of m.attachments || []) {
+    if (a.mime?.startsWith('image/')) {
+      blocks.push({ type: 'image', mime_type: a.mime, data: a.data });
+    } else if (a.mime === 'application/pdf') {
+      blocks.push({ type: 'document', mime_type: a.mime, data: a.data });
+    } else if (a.mime?.startsWith('audio/')) {
+      blocks.push({ type: 'audio', mime_type: a.mime, data: a.data });
+    }
+  }
+  if (m.text) blocks.push({ type: 'text', text: m.text });
+  return blocks;
+}
+
+function toInput(messages) {
+  if (messages.length === 1) {
+    const blocks = toContentBlocks(messages[0]);
+    if (blocks.length === 1 && blocks[0].type === 'text') return blocks[0].text;
+    return blocks;
+  }
   return messages.map((m) => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [
-      ...(m.attachments || []).map((a) => ({ inlineData: { mimeType: a.mime, data: a.data } })),
-      { text: m.text },
-    ],
+    type: m.role === 'assistant' ? 'model_output' : 'user_input',
+    content: toContentBlocks(m),
   }));
 }
 
-async function streamOnce(ai, model, { system, messages, signal, onText, maxOutputTokens, thinking }) {
-  const config = { maxOutputTokens: maxOutputTokens || 8192, abortSignal: signal };
-  if (system) config.systemInstruction = system;
-  if (thinking) config.thinkingConfig = thinking;
-  const stream = await ai.models.generateContentStream({ model, contents: toContents(messages), config });
+async function streamOnce(ai, model, { system, messages, signal, onText, thinkingLevel }) {
+  const params = {
+    model,
+    input: toInput(messages),
+    stream: true,
+    store: false,
+  };
+  if (system) params.system_instruction = system;
+  if (thinkingLevel) params.generation_config = { thinking_level: thinkingLevel };
+
+  const stream = await ai.interactions.create(params, signal ? { signal } : undefined);
   let text = '';
-  for await (const chunk of stream) {
-    const t = chunk.text;
-    if (t) {
-      text += t;
-      onText?.(t);
+  for await (const event of stream) {
+    if (signal?.aborted) {
+      const abortErr = new Error('Aborted');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    if (event.event_type === 'step.delta' && event.delta?.type === 'text' && event.delta.text) {
+      text += event.delta.text;
+      onText?.(event.delta.text);
     }
   }
   return text;
 }
 
-async function stream({ apiKey, model, fallbacks = [], system, messages, signal, onText, maxOutputTokens }) {
-  if (!apiKey) throw new Error('No Gemini API key. Add one in Settings → AI.');
+async function stream({ apiKey, model, fallbacks = [], system, messages, signal, onText, thinkingLevel = 'low' }) {
+  if (!apiKey) throw new Error('No Gemini API key. Add one in Settings → AI models or set GEMINI_API_KEY.');
   const ai = client(apiKey);
   const chain = [model, ...fallbacks.filter((m) => m && m !== model)];
   let lastErr;
   for (const m of chain) {
-    let thinking = thinkingFor(m);
+    let level = thinkingFor(m, thinkingLevel);
     for (let attempt = 0; attempt < 2; attempt++) {
       let emitted = false;
       try {
@@ -72,8 +107,7 @@ async function stream({ apiKey, model, fallbacks = [], system, messages, signal,
           system,
           messages,
           signal,
-          maxOutputTokens,
-          thinking,
+          thinkingLevel: level,
           onText: (t) => {
             emitted = true;
             onText?.(t);
@@ -81,14 +115,14 @@ async function stream({ apiKey, model, fallbacks = [], system, messages, signal,
         });
         return { text, model: m };
       } catch (err) {
-        if (signal?.aborted) throw err;
-        if (emitted) throw err; // never splice two models' output together
+        if (signal?.aborted || err?.name === 'AbortError') throw err;
+        if (emitted) throw err;
         lastErr = err;
         const status = statusOf(err);
         const msg = String(err.message || '');
-        if (status === 400 && thinking && /think/i.test(msg)) {
-          log.warn(`${m}: thinking config rejected, retrying without it`);
-          thinking = undefined;
+        if (status === 400 && level && /think/i.test(msg)) {
+          log.warn(`${m}: thinking_level rejected, retrying without it`);
+          level = undefined;
           continue;
         }
         if (status === 401 || status === 403 || (status === 400 && /API key/i.test(msg))) throw friendly(err, status);
@@ -114,28 +148,37 @@ function friendly(err, status) {
   } catch {
     /* keep raw */
   }
-  if (status === 401 || status === 403 || /API key not valid/i.test(detail)) return new Error('Gemini rejected the API key. Check it in Settings → AI.');
-  if (status === 429) return new Error('Gemini rate limit or quota reached. Wait a moment or switch model.');
-  if (status === 503) return new Error('Gemini models are overloaded right now. Try again or switch provider.');
+  if (status === 401 || status === 403 || /API key not valid|PERMISSION_DENIED/i.test(detail)) {
+    return new Error('Gemini rejected the API key. Check your key in Settings → Secrets or AI models.');
+  }
+  if (status === 429 || /RESOURCE_EXHAUSTED/i.test(detail)) {
+    return new Error('Gemini rate limit or quota reached. Wait a moment or check your API key quota.');
+  }
+  if (status === 503) return new Error('Gemini models are overloaded right now. Try again in a moment.');
   return new Error(`Gemini: ${String(detail).slice(0, 300)}`);
 }
 
 async function transcribe({ apiKey, model, wav, language }) {
+  if (!apiKey) throw new Error('No Gemini API key for transcription.');
   const hint = language && language !== 'auto' ? ` The audio is in language code "${language}".` : '';
-  const { text } = await stream({
-    apiKey,
-    model,
-    fallbacks: ['gemini-3.1-flash-lite'],
-    maxOutputTokens: 1024,
-    messages: [
-      {
-        role: 'user',
-        attachments: [{ mime: 'audio/wav', data: wav.toString('base64') }],
-        text: `Transcribe the speech in this audio verbatim.${hint} Output only the spoken words as plain text. Never describe sounds (no tags like <noise>, [music] or (inaudible)). If there is no intelligible speech, output an empty response.`,
-      },
-    ],
-  });
-  return text.trim();
+  const targetModel = model || 'gemini-3.5-transcribe';
+  const ai = audioClient(apiKey);
+  try {
+    const interaction = await ai.interactions.create({
+      model: targetModel,
+      input: [
+        { type: 'audio', mime_type: 'audio/wav', data: wav.toString('base64') },
+        {
+          type: 'text',
+          text: `Transcribe the speech in this audio verbatim.${hint} Output only the spoken words as plain text. Never describe sounds (no tags like <noise>, [music] or (inaudible)). If there is no intelligible speech, output an empty response.`,
+        },
+      ],
+      store: false,
+    });
+    return (interaction.output_text || '').trim();
+  } catch (err) {
+    throw friendly(err, statusOf(err));
+  }
 }
 
 module.exports = { stream, transcribe, thinkingFor };

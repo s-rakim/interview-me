@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' ws: wss:" />
+    <meta name="description" content="Real-time AI copilot overlay: sees your screen, hears your meeting, answers instantly." />
     <title>InterviewMe</title>
     <link rel="stylesheet" href="/base.css" />
     <link rel="stylesheet" href="/vendor/hljs.css" />
@@ -137,10 +138,10 @@
             <table class="rec-table">
               <thead><tr><th>Use</th><th>Pick</th><th>Why</th></tr></thead>
               <tbody>
-                <tr><td>Default, live calls</td><td><code>gemini-3.5-flash-lite</code></td><td>About 0.5 s to first word in testing, reads screenshots, very cheap ($0.30 / $2.50 per 1M tokens).</td></tr>
+                <tr><td>Default, live calls</td><td><code>gemini-4-hydrogen</code></td><td>Fast Gemini 4 Flash model with low-latency thinking, multimodal screenshots, and streaming.</td></tr>
                 <tr><td>Coding interviews</td><td><code>claude-sonnet-5-5</code> or <code>claude-opus-5-5</code></td><td>Strongest code and reasoning. Use the Smart toggle so only hard questions pay for it.</td></tr>
                 <tr><td>Cheapest Claude</td><td><code>claude-haiku-5-5</code></td><td>Fast and very cheap ($0.10 / $0.50), sees images.</td></tr>
-                <tr><td>Smart toggle (Gemini)</td><td><code>gemini-3.8-flash</code></td><td>Smarter Flash. It can return “high demand” errors at peak; the app falls back automatically.</td></tr>
+                <tr><td>Lightweight fallback</td><td><code>gemini-3.5-flash-lite</code></td><td>Ultra-lightweight fallback model if needed.</td></tr>
                 <tr><td>OpenAI</td><td><code>gpt-6.1-terra</code> / <code>gpt-6-luna</code></td><td>Terra for quality, Luna for speed and cost.</td></tr>
                 <tr><td>Offline / free</td><td>Local (Ollama, LM Studio)</td><td>Private and free, but slower. Needs a vision model for screen questions.</td></tr>
               </tbody>
@@ -207,6 +208,8 @@
       </main>
     </div>
     <div class="toast" id="toast" hidden></div>
+    <script src="/web-api.js"></script>
+    <script src="/overlay-host.js"></script>
     <script type="module" src="/home.js"></script>
   </body>
 </html>

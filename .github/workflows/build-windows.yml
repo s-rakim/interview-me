@@ -1,16 +1,13 @@
 name: Build Windows installer
 
-# Builds InterviewMe-Setup-<version>.exe from the committed source.
-# - Runs on every push to main, on v* tags, and on demand from the Actions tab.
-# - Each run uploads the installer as a workflow artifact.
+# Builds InterviewMe-Setup-<version>.exe from every committed push, v* tag, or manual run.
+# - Each run uploads the installer as a workflow artifact in the Actions tab.
 # - Tags (v1.2.3) also attach the installer to a GitHub Release.
 #
 # The build is unsigned, so Windows SmartScreen will warn on first run.
 
 on:
   push:
-    branches: [main]
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -32,10 +29,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        shell: pwsh
+        run: |
+          if (Test-Path package-lock.json) {
+            npm ci --no-audit --no-fund
+          } else {
+            npm install --no-audit --no-fund
+          }
 
       - name: Build installer
         run: npm run dist:win
@@ -53,7 +55,7 @@ jobs:
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: InterviewMe-Setup-${{ steps.installer.outputs.version }}
+          name: InterviewMe-Setup-${{ steps.installer.outputs.version }}-${{ github.run_number }}
           path: |
             ${{ steps.installer.outputs.path }}
             dist/*.blockmap

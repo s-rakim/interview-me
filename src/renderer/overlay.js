@@ -16,7 +16,8 @@ const el = {
 };
 
 hydrateIcons();
-document.documentElement.style.setProperty('--body-max', `${Math.max(220, Math.round(screen.availHeight * 0.78 - 250))}px`);
+const availH = (window.api?.isWeb && window.parent && window.parent !== window ? window.parent.innerHeight : screen.availHeight) || 700;
+document.documentElement.style.setProperty('--body-max', `${Math.max(200, Math.round(availH * 0.72 - 220))}px`);
 
 const S = {
   cfg: null, modes: {}, stealth: true,
@@ -36,7 +37,13 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 function fit() {
   let h = el.app.getBoundingClientRect().height;
   if (S.menuOpen) h = Math.max(h, el.menu.getBoundingClientRect().bottom + 12);
-  api.send('overlay:fit', Math.ceil(h));
+  let w = S.cfg?.ui?.width || 780;
+  if (!S.cardOpen && !S.menuOpen && el.toast.hidden) {
+    const pr = el.pill.getBoundingClientRect();
+    w = Math.ceil(pr.width + 28);
+    h = Math.max(h, pr.bottom + 14);
+  }
+  api.send('overlay:fit', { height: Math.ceil(h), width: Math.ceil(w) });
 }
 new ResizeObserver(fit).observe(el.app);
 
@@ -56,8 +63,12 @@ let toastTimer;
 function toast(message, ms = 2600) {
   el.toast.textContent = message;
   el.toast.hidden = false;
+  fit();
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (el.toast.hidden = true), ms);
+  toastTimer = setTimeout(() => {
+    el.toast.hidden = true;
+    fit();
+  }, ms);
 }
 
 // --------------------------------------------------------------------- card
@@ -66,11 +77,13 @@ function openCard(view) {
   el.card.hidden = false;
   if (view) setView(view);
   renderChips();
+  fit();
 }
 function closeCard() {
   S.cardOpen = false;
   el.card.hidden = true;
   closeMenu();
+  fit();
 }
 function setView(view) {
   S.view = view;
@@ -616,6 +629,24 @@ function scrollCard(dir) {
   b.scrollBy({ top: dir * step, behavior: smooth ? 'smooth' : 'auto' });
 }
 
+// Dragging the pill in browser mode
+const dragHandle = el.pill.querySelector('.pill-drag');
+if (dragHandle && window.api?.isWeb && window.parent !== window) {
+  let dragging = null;
+  dragHandle.addEventListener('pointerdown', (e) => {
+    dragging = { x: e.screenX, y: e.screenY };
+    dragHandle.setPointerCapture(e.pointerId);
+  });
+  dragHandle.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.screenX - dragging.x;
+    const dy = e.screenY - dragging.y;
+    dragging = { x: e.screenX, y: e.screenY };
+    window.parent.postMessage({ type: 'overlay:drag', dx, dy }, '*');
+  });
+  dragHandle.addEventListener('pointerup', () => (dragging = null));
+}
+
 api.on('hotkey', ({ name }) => {
   if (name === 'assist') submit();
   else if (name === 'listen') toggleListening();
@@ -625,6 +656,18 @@ api.on('hotkey', ({ name }) => {
 api.on('toast', ({ message }) => toast(message));
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && document.activeElement !== el.input) closeCard();
+  if (window.api?.isWeb) {
+    if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
+      e.preventDefault();
+      api.invoke('overlay:hide');
+    } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') {
+      e.preventDefault();
+      toggleListening();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && document.activeElement !== el.input) {
+      e.preventDefault();
+      submit();
+    }
+  }
 });
 
 // ---------------------------------------------------------------- config
