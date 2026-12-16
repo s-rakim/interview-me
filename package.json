@@ -14,8 +14,8 @@
     "selftest": "npm run build:native && electron . --selftest",
     "build:native": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-capture-protection.ps1",
     "icons": "node scripts/make-icons.js",
-    "dist": "npm run build:native && electron-builder",
-    "dist:win": "npm run build:native && electron-builder --win nsis --x64",
+    "dist": "npm run build:native && electron-builder --publish never",
+    "dist:win": "npm run build:native && electron-builder --win nsis --x64 --publish never",
     "dist:mac": "electron-builder --mac dmg",
     "build": "node --check server.js && node --check src/main/main.js",
     "lint": "node --check server.js && node --check src/main/main.js && node --check src/main/config.js && node --check src/main/ai/gemini.js && node --check src/main/ai/index.js"
