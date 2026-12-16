@@ -38,6 +38,7 @@
   "build": {
     "appId": "dev.interviewme.app",
     "productName": "InterviewMe",
+    "publish": null,
     "directories": {
       "output": "dist"
     },
