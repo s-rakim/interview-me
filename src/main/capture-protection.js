@@ -48,25 +48,29 @@ function start(initiallyEnabled) {
   }
   let stdout = '';
   let stderr = '';
-  child.stdout.on('data', (chunk) => {
-    stdout += chunk.toString('utf8');
-    let newline;
-    while ((newline = stdout.indexOf('\n')) >= 0) {
-      const line = stdout.slice(0, newline).trim();
-      stdout = stdout.slice(newline + 1);
-      if (!line) continue;
-      try {
-        const event = JSON.parse(line);
-        if (/error/.test(event.type)) log.warn(event.type, event.message);
-        else log.debug(event.type, event.message);
-      } catch {
-        log.debug('native helper output', line);
+  if (child.stdout) {
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk.toString('utf8');
+      let newline;
+      while ((newline = stdout.indexOf('\n')) >= 0) {
+        const line = stdout.slice(0, newline).trim();
+        stdout = stdout.slice(newline + 1);
+        if (!line) continue;
+        try {
+          const event = JSON.parse(line);
+          if (/error/.test(event.type)) log.warn(event.type, event.message);
+          else log.debug(event.type, event.message);
+        } catch {
+          log.debug('native helper output', line);
+        }
       }
-    }
-  });
-  child.stderr.on('data', (chunk) => {
-    stderr = `${stderr}${chunk}`.slice(-4000);
-  });
+    });
+  }
+  if (child.stderr) {
+    child.stderr.on('data', (chunk) => {
+      stderr = `${stderr}${chunk}`.slice(-4000);
+    });
+  }
   child.on('error', (e) => log.warn('native protection helper failed', e.message));
   child.on('exit', (code, signal) => {
     if (!stopping && code !== 0) log.warn('native protection helper exited', { code, signal, stderr });
