@@ -200,7 +200,7 @@ internal static class CaptureProtection
     private static void Protect(IntPtr hwnd)
     {
         bool shouldProtect;
-        lock (Sync) shouldProtect = enabled && Owns(hwnd);
+        lock (Sync) shouldProtect = enabled && Owns(hwnd) && NativeMethods.IsWindowVisible(hwnd);
         if (!shouldProtect) return;
 
         uint original;
@@ -226,7 +226,7 @@ internal static class CaptureProtection
     private static void ApplyToolWindowStyle(IntPtr hwnd)
     {
         bool toolWindow;
-        lock (Sync) toolWindow = ToolWindows.Contains(hwnd) && Owns(hwnd);
+        lock (Sync) toolWindow = ToolWindows.Contains(hwnd) && Owns(hwnd) && NativeMethods.IsWindowVisible(hwnd);
         if (!toolWindow) return;
         var style = NativeMethods.GetWindowLongPtr(hwnd, GwlpExStyle).ToInt64();
         var desired = (style | WsExToolWindow) & ~WsExAppWindow;
@@ -308,6 +308,8 @@ internal static class CaptureProtection
         public static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
         [DllImport("user32.dll")]
         public static extern bool IsWindow(IntPtr hwnd);
+        [DllImport("user32.dll")]
+        public static extern bool IsWindowVisible(IntPtr hwnd);
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool GetWindowDisplayAffinity(IntPtr hwnd, out uint affinity);
         [DllImport("user32.dll", SetLastError = true)]

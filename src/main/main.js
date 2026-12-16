@@ -62,21 +62,32 @@ function start() {
   };
 
   // ---------------------------------------------------------------- overlay
-  function showOverlay() {
+  function showOverlay({ recenter = false } = {}) {
     if (!alive(overlay)) return;
+    const moved = windows.ensureOverlayVisible(overlay, { recenter });
+    if (moved) saveWindowPos(moved);
+    overlay.setOpacity(config.get().ui.opacity || 1);
     if (!overlay.isVisible()) overlay.showInactive(); // never steal focus from the call
+    overlay.moveTop();
     overlay.setAlwaysOnTop(true, 'screen-saver', 1);
+    if (stealthOn()) {
+      captureProtection.addToolWindow(overlay);
+      windows.applyStealth(overlay, true);
+    } else {
+      windows.applyStealth(overlay, false);
+    }
   }
   function toggleOverlay() {
     if (!alive(overlay)) return;
-    if (overlay.isVisible()) overlay.hide();
-    else showOverlay();
+    const onScreen = windows.isOnDisplay(overlay.getBounds());
+    if (overlay.isVisible() && onScreen) overlay.hide();
+    else showOverlay({ recenter: !onScreen });
   }
 
   async function captureWithStealth() {
     // With content protection on, the overlay is already invisible to capture.
     if (stealthOn() || !alive(overlay) || !overlay.isVisible()) return captureScreen();
-    const op = overlay.getOpacity();
+    const op = overlay.getOpacity() || config.get().ui.opacity || 1;
     overlay.setOpacity(0);
     await new Promise((r) => setTimeout(r, 120));
     try {
@@ -313,10 +324,22 @@ function start() {
         showOverlay();
         toOverlay('hotkey', { name: 'scrollDown' });
       },
-      moveUp: () => saveWindowPos(windows.moveOverlay(overlay, 0, -step)),
-      moveDown: () => saveWindowPos(windows.moveOverlay(overlay, 0, step)),
-      moveLeft: () => saveWindowPos(windows.moveOverlay(overlay, -step, 0)),
-      moveRight: () => saveWindowPos(windows.moveOverlay(overlay, step, 0)),
+      moveUp: () => {
+        showOverlay();
+        saveWindowPos(windows.moveOverlay(overlay, 0, -step));
+      },
+      moveDown: () => {
+        showOverlay();
+        saveWindowPos(windows.moveOverlay(overlay, 0, step));
+      },
+      moveLeft: () => {
+        showOverlay();
+        saveWindowPos(windows.moveOverlay(overlay, -step, 0));
+      },
+      moveRight: () => {
+        showOverlay();
+        saveWindowPos(windows.moveOverlay(overlay, step, 0));
+      },
     };
     for (const [name, fn] of Object.entries(actions)) {
       const accel = hk[name];
@@ -419,7 +442,10 @@ function start() {
     applyLoginItem();
     const cfg = config.get();
     if (alive(overlay)) {
-      windows.applyStealth(overlay, stealthOn());
+      if (overlay.isVisible() || !stealthOn()) {
+        if (stealthOn()) captureProtection.addToolWindow(overlay);
+        windows.applyStealth(overlay, stealthOn());
+      }
       overlay.setOpacity(cfg.ui.opacity || 1);
       const [w, h] = overlay.getSize();
       if (w !== cfg.ui.width) overlay.setSize(cfg.ui.width, h);
@@ -514,13 +540,22 @@ function start() {
   });
   ipcMain.on('audio:frame', (_e, speaker, data) => stt.frame(speaker, Buffer.from(data)));
   ipcMain.on('audio:segment', (_e, speaker, data) => stt.segment(speaker, Buffer.from(data)));
-  ipcMain.on('overlay:fit', (_e, h) => windows.fitOverlay(overlay, Number(h) || 76));
+  ipcMain.on('overlay:fit', (_e, payload) => windows.fitOverlay(overlay, payload));
   ipcMain.on('overlay:mouse', (_e, interactive) => {
     if (alive(overlay)) overlay.setIgnoreMouseEvents(!interactive, { forward: true });
   });
   ipcMain.on('overlay:moved', () => alive(overlay) && saveWindowPos({ x: overlay.getBounds().x, y: overlay.getBounds().y }));
   handle('overlay:hide', () => alive(overlay) && overlay.hide());
-  handle('overlay:show', () => showOverlay());
+  handle('overlay:show', () => {
+    showOverlay();
+    return true;
+  });
+  handle('overlay:reset-position', () => {
+    const pos = windows.resetOverlayPosition(overlay);
+    if (pos) config.save({ window: pos });
+    showOverlay();
+    return pos;
+  });
   handle('overlay:focus', () => {
     if (!alive(overlay)) return;
     overlay.setFocusable(true);
@@ -645,9 +680,21 @@ function start() {
 
     captureProtection.start(stealthOn());
     overlay = windows.createOverlay(config.get());
-    windows.applyStealth(overlay, stealthOn());
-    overlay.once('ready-to-show', () => {
-      if (!SELFTEST) showOverlay();
+    let overlayShown = false;
+    const revealOverlay = () => {
+      if (overlayShown || SELFTEST) return;
+      overlayShown = true;
+      showOverlay();
+    };
+    overlay.once('ready-to-show', revealOverlay);
+    setTimeout(() => {
+      if (!overlayShown && !SELFTEST && alive(overlay)) {
+        log.warn('overlay ready-to-show timed out, forcing reveal');
+        revealOverlay();
+      }
+    }, 1500);
+    overlay.webContents.on('did-fail-load', (_e, code, desc, url) => {
+      log.error('overlay failed to load', { code, desc, url });
     });
     overlay.on('moved', () => saveWindowPos({ x: overlay.getBounds().x, y: overlay.getBounds().y }));
     overlay.on('close', (e) => {
@@ -671,7 +718,10 @@ function start() {
 
     applyLoginItem();
     if (!BACKGROUND || !ai.providerReady(config)) openHome(ai.providerReady(config) ? 'home' : 'models');
-    screen.on('display-removed', () => windows.moveOverlay(overlay, 0, 0));
+    screen.on('display-removed', () => {
+      const moved = windows.ensureOverlayVisible(overlay);
+      if (moved) saveWindowPos(moved);
+    });
     log.info('ready', { version: app.getVersion(), userData: app.getPath('userData'), encryption: config.canEncrypt, storedKeys: Object.keys(config.secrets), loadedKeys: Object.keys(config.plain), stealth: stealthOn(), aiReady: ai.providerReady(config), stt: stt.describe() });
   });
 }

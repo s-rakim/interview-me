@@ -8,7 +8,7 @@ const INVOKE = new Set([
   'ai:run', 'ai:cancel', 'ai:test', 'capture:region', 'insights:refresh',
   'stt:start', 'stt:stop', 'listening:set', 'listen:toggle',
   'files:add', 'files:remove',
-  'overlay:hide', 'overlay:show', 'overlay:focus', 'home:open',
+  'overlay:hide', 'overlay:show', 'overlay:focus', 'overlay:reset-position', 'home:open',
   'session:current', 'session:list', 'session:read', 'session:delete', 'session:open-folder', 'session:reset', 'session:ask',
   'clipboard:write', 'shell:open', 'app:quit',
 ]);

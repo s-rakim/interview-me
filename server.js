@@ -368,6 +368,11 @@ async function main() {
       broadcast('overlay:visibility', { visible: true });
       return true;
     },
+    'overlay:reset-position': () => {
+      broadcast('overlay:reset-position', {});
+      broadcast('overlay:visibility', { visible: true });
+      return true;
+    },
     'overlay:focus': () => {
       broadcast('overlay:visibility', { visible: true });
       broadcast('overlay:focus-input', {});

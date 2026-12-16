@@ -564,6 +564,10 @@ $('widthRange').addEventListener('input', (e) => {
   saveLater('w', () => ({ ui: { width: Number(e.target.value) } }), 200);
 });
 $('openDataBtn').addEventListener('click', () => api.invoke('session:open-folder'));
+$('resetOverlayPosBtn').addEventListener('click', async () => {
+  await api.invoke('overlay:reset-position');
+  toast('Overlay centered at the top of your screen');
+});
 
 // ------------------------------------------------------------------- state
 function applyState(st) {

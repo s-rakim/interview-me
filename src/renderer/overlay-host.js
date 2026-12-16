@@ -52,10 +52,21 @@
       frame.style.transform = `translate(calc(-50% + ${offsetX}px), ${offsetY}px)`;
     } else if (d.type === 'overlay:visibility') {
       setVisible(d.visible);
+    } else if (d.type === 'overlay:reset-position') {
+      offsetX = 0;
+      offsetY = 0;
+      frame.style.transform = 'translateX(-50%)';
+      setVisible(true);
     }
   });
 
   window.api.on('overlay:visibility', ({ visible: next }) => setVisible(next));
+  window.api.on('overlay:reset-position', () => {
+    offsetX = 0;
+    offsetY = 0;
+    frame.style.transform = 'translateX(-50%)';
+    setVisible(true);
+  });
   window.api.on('config:changed', (st) => {
     const w = st?.config?.ui?.width;
     if (w) configuredWidth = w;

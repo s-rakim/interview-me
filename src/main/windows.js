@@ -29,11 +29,50 @@ function applyStealth(win, stealth) {
   captureProtection.setEnabled(!!stealth);
 }
 
+function overlapArea(a, b) {
+  const x = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
+  const y = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+  return x * y;
+}
+
+function isOnDisplay(bounds) {
+  if (!bounds || !Number.isFinite(bounds.x) || !Number.isFinite(bounds.y)) return false;
+  const w = Math.max(1, bounds.width || 200);
+  const h = Math.max(1, bounds.height || 60);
+  const rect = { x: bounds.x, y: bounds.y, width: w, height: h };
+  return screen.getAllDisplays().some((d) => overlapArea(rect, d.workArea) >= 48 * 24);
+}
+
+function defaultOverlayPos(width, display = screen.getPrimaryDisplay()) {
+  const work = display.workArea;
+  const w = Math.min(width || 780, Math.max(320, work.width - 40));
+  return {
+    x: Math.round(work.x + (work.width - w) / 2),
+    y: work.y + 12,
+  };
+}
+
+function ensureOverlayVisible(win, { recenter = false } = {}) {
+  if (!win || win.isDestroyed()) return null;
+  const b = win.getBounds();
+  if (!recenter && isOnDisplay(b)) return null;
+  const target = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()) || screen.getPrimaryDisplay();
+  const pos = defaultOverlayPos(b.width, target);
+  win.setPosition(pos.x, pos.y, false);
+  return pos;
+}
+
+function resetOverlayPosition(win) {
+  return ensureOverlayVisible(win, { recenter: true });
+}
+
 function createOverlay(cfg) {
   const work = screen.getPrimaryDisplay().workArea;
   const width = Math.min(cfg.ui.width || 780, work.width - 40);
-  const x = Number.isFinite(cfg.window.x) ? cfg.window.x : Math.round(work.x + (work.width - width) / 2);
-  const y = Number.isFinite(cfg.window.y) ? cfg.window.y : work.y + 12;
+  const savedValid = Number.isFinite(cfg.window?.x) && Number.isFinite(cfg.window?.y) && isOnDisplay({ x: cfg.window.x, y: cfg.window.y, width, height: 76 });
+  const fallback = defaultOverlayPos(width);
+  const x = savedValid ? cfg.window.x : fallback.x;
+  const y = savedValid ? cfg.window.y : fallback.y;
 
   const win = new BrowserWindow({
     width,
@@ -61,19 +100,18 @@ function createOverlay(cfg) {
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.setOpacity(cfg.ui.opacity || 1);
   win.setIgnoreMouseEvents(true, { forward: true });
-  captureProtection.addToolWindow(win);
-  applyStealth(win, cfg.ui.stealth);
   win.loadURL('app://local/overlay.html');
   return win;
 }
 
-function fitOverlay(win, contentHeight) {
+function fitOverlay(win, payload) {
   if (!win || win.isDestroyed()) return;
+  const rawH = typeof payload === 'number' ? payload : payload?.height;
+  const contentHeight = Number(rawH) || 76;
   const display = screen.getDisplayMatching(win.getBounds());
   const max = Math.round(display.workArea.height * MAX_HEIGHT_RATIO);
-  const [w] = win.getSize();
+  const [w, curH] = win.getSize();
   const h = Math.max(60, Math.min(max, Math.ceil(contentHeight)));
-  const [, curH] = win.getSize();
   if (curH !== h) win.setSize(w, h, false);
 }
 
@@ -112,4 +150,4 @@ function createHome(cfg) {
   return win;
 }
 
-module.exports = { createOverlay, createHome, fitOverlay, moveOverlay, applyStealth };
+module.exports = { createOverlay, createHome, fitOverlay, moveOverlay, applyStealth, ensureOverlayVisible, resetOverlayPosition, isOnDisplay };

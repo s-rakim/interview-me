@@ -7,7 +7,7 @@
     'ai:run', 'ai:cancel', 'ai:test', 'capture:region', 'insights:refresh',
     'stt:start', 'stt:stop', 'listening:set', 'listen:toggle',
     'files:add', 'files:remove',
-    'overlay:hide', 'overlay:show', 'overlay:focus', 'home:open',
+    'overlay:hide', 'overlay:show', 'overlay:focus', 'overlay:reset-position', 'home:open',
     'session:current', 'session:list', 'session:read', 'session:delete', 'session:open-folder', 'session:reset', 'session:ask',
     'clipboard:write', 'shell:open', 'app:quit',
   ]);
@@ -16,7 +16,7 @@
     'ai:start', 'ai:delta', 'ai:done', 'ai:error', 'ai:cancelled',
     'transcript:partial', 'transcript:final', 'stt:error', 'insights',
     'hotkey', 'toast', 'config:changed', 'session:reset', 'sessions:changed', 'listening', 'home:tab', 'overlay:focus-input',
-    'overlay:visibility', 'overlay:region-capture',
+    'overlay:visibility', 'overlay:region-capture', 'overlay:reset-position',
   ]);
 
   const listeners = new Map();
@@ -135,11 +135,13 @@
       if (channel === 'shell:open') {
         return true;
       }
-      if (channel === 'overlay:show' || channel === 'overlay:hide') {
-        const visible = channel === 'overlay:show';
+      if (channel === 'overlay:show' || channel === 'overlay:hide' || channel === 'overlay:reset-position') {
+        const visible = channel !== 'overlay:hide';
         emitLocal('overlay:visibility', { visible });
+        if (channel === 'overlay:reset-position') emitLocal('overlay:reset-position', {});
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({ type: 'overlay:visibility', visible }, '*');
+          if (channel === 'overlay:reset-position') window.parent.postMessage({ type: 'overlay:reset-position' }, '*');
         }
         return postIpc(channel, args);
       }
