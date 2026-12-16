@@ -1,7 +1,7 @@
 {
   "name": "interview-me",
   "productName": "InterviewMe",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Real-time AI copilot overlay: sees your screen, hears your meeting, answers instantly.",
   "main": "src/main/main.js",
   "license": "Apache-2.0",
